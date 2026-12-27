@@ -45,7 +45,10 @@ Verified run (27 Dec 2026 19:12; intents `1–4, 6–14, 16–19` on `openai/gpt
 | Result | Intents |
 |---|---|
 | **PASS (26)** | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28 |
-| **FAIL (1)** | `20` (dataset gap: Mumbai has zero open `Desserts` restaurants — Genie refused to invent a dish) |
+| **FAIL (1)** | `20` |
+
+**The failure:**
+- **Intent 20** (Mumbai, tree-nut allergy, `"a dessert under 150"`): Genie replied that it found no suitable dessert under Rs 150 in Mumbai and asked how to proceed (twice), adding nothing to the cart. In the dataset, Mumbai has no `Desserts` restaurants and no tree-nut-free sweet dish under Rs 150 there, so this is the safe outcome. The eval script counts an empty cart as a failure, so it is reported as one.
 
 See [EVALS.md](EVALS.md) for the generated summary.
 

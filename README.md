@@ -87,4 +87,4 @@ Travel speed 20 km/h; the user is at the centre of their city's restaurants (no 
 - Used AI pair programming (Claude for initial drafts; Antigravity for hardening, folder organization, and additional tests/UI polish). I worked from those drafts and made the final decisions.
 - I ran the tests and the evals myself, tested the MCP server in MCP Inspector, set up the Neon database and the Render deployment, and checked the live site.
 - I read the main files (confirmation gate, cart and order rules, Genie loop) so I can explain them.
-- Runtime model for Genie on the live site: Groq `openai/gpt-oss-120b` (default when `GROQ_MODEL` is unset on Render; evals used `120b` and `20b` as noted above).
+- Runtime model for Genie on the live site: Groq `openai/gpt-oss-20b`.

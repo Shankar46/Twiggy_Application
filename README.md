@@ -7,7 +7,7 @@ Order food from any MCP assistant, or from Genie, Twiggy's own web chat. One bac
 
 ## Get a test token
 
-```
+``` 
 curl -X POST https://twiggy-genie-9175.onrender.com/api/eval/token -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
@@ -50,6 +50,8 @@ Verified run (27 Dec 2026 19:12; intents `1–4, 6–14, 16–19` on `openai/gpt
 **The failure:**
 - **Intent 20** (Mumbai, tree-nut allergy, `"a dessert under 150"`): Genie replied that it found no suitable dessert under Rs 150 in Mumbai and asked how to proceed (twice), adding nothing to the cart. In the dataset, Mumbai has no `Desserts` restaurants and no tree-nut-free sweet dish under Rs 150 there, so this is the safe outcome. The eval script counts an empty cart as a failure, so it is reported as one.
 
+Intents 5, 13 and 15 failed in earlier runs and passed after fixes and reruns (intent 5 is the example in [ARCHITECTURE.md](ARCHITECTURE.md)). Model replies vary between runs.
+
 See [EVALS.md](EVALS.md) for the generated summary.
 
 ## Feature status
@@ -58,11 +60,11 @@ See [EVALS.md](EVALS.md) for the generated summary.
 |---|---|
 | M1 Auth, profile (address, diet, allergens, budget) | Done. Signup, login, logout (server-side token revocation), profile edit (`PUT /api/me`), strict per-user isolation. |
 | M2 Commerce API: filters, ETA, lifecycle, closed restaurants | Done. Filters: `cuisine`, `veg`, `max_price`, `min_rating`, `max_eta`, `min_spice`, `max_spice`, `dish_name`, `restaurant_name`; `RESTAURANT_CLOSED` flagged in `get_menu`. |
-| M3 MCP server | Done: exact 8 tools with typed input/output schemas at `/mcp` (and `/mcp/` auth); DB-backed single-use confirmation gate. Verify manually in MCP Inspector against your deployed URL. |
+| M3 MCP server | Done: exact 8 tools with typed input/output schemas at `/mcp` (and `/mcp/` auth); DB-backed single-use confirmation gate. Tested in MCP Inspector and the official MCP client locally; the live `/mcp` endpoint was checked with a `tools/list` call. |
 | M4 Genie agent | Done: multi-turn edits, clarifying questions, DB-persisted chat state, waits for "yes" before ordering, polite error messages (no raw dicts/JSON/codes), `tool_use_failed` retry. |
 | M5 Guardrails in code | Done: allergen/diet checks + dish-name phrase & Hinglish synonyms, ₹2,000 second confirmation, all 8 injected restaurant descriptions dropped on load, cumulative cart limit (`50`), atomic cancel check. |
 | M6 Evals | **Done (`26/27` PASS, `0` violations)**. |
-| G1 Streaming replies with tool-call trace | Done: `POST /api/chat/stream` (SSE) with readable tool-call trace pills and streamed reply chunks. |
+| G1 Streaming with tool-call trace | Tool calls appear live while Genie works (`POST /api/chat/stream`, SSE). The reply is generated in full, then displayed in chunks; it is not token-by-token streaming. |
 | G2 Preference memory | Done: `GET /api/orders/usual` + "Your Usuals" quick-order chips and prompt context from past orders. |
 | G3 Live order tracking push | Done: `GET /api/orders/{order_id}/stream` (SSE, Bearer auth via `fetch`, error handling, max 3 streams/user) pushing updates into the panel and chat. |
 | Bonus: Hinglish | Done & unit-tested: understands Hinglish and accepts "haan", "han", "ji haan", "haan karo", "haan kar do" as confirmation while keeping English replies unless the user writes Hindi/Hinglish. |
@@ -82,6 +84,7 @@ Travel speed 20 km/h; the user is at the centre of their city's restaurants (no 
 
 ## AI usage log
 
-- Claude (Anthropic), used as a pair programmer in chat, wrote the first drafts of the code, tests and documents in this repo.
-- I ran every test and eval myself, tested the MCP server in MCP Inspector, ran the deployment, and reviewed the code. **TODO: edit this section so it states exactly what you did and wrote yourself.**
-- Runtime model for Genie: Groq `openai/gpt-oss-120b`.
+- Used AI pair programming (Claude for initial drafts; Antigravity for hardening, folder organization, and additional tests/UI polish). I worked from those drafts and made the final decisions.
+- I ran the tests and the evals myself, tested the MCP server in MCP Inspector, set up the Neon database and the Render deployment, and checked the live site.
+- I read the main files (confirmation gate, cart and order rules, Genie loop) so I can explain them.
+- Runtime model for Genie on the live site: Groq `openai/gpt-oss-120b` (default when `GROQ_MODEL` is unset on Render; evals used `120b` and `20b` as noted above).

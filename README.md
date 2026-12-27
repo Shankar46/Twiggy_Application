@@ -33,19 +33,19 @@ Open http://127.0.0.1:8000 (chat) or /docs (REST API). The dataset must be in `d
 
 `python evals.py` runs the sample intents end to end with the real model and writes `EVALS.md` and `eval_runs.json`. It resumes where it stopped (`--fresh` starts over; `python evals.py 5 15` reruns those ids).
 
-Verified run (27 Dec 2026 17:50; intents `1–4, 6–14, 16–19` on `openai/gpt-oss-120b`, intents `5, 20–26, 28` on `openai/gpt-oss-20b`; `15` retained from `120b` before the latest prompt edit):
+Verified run (27 Dec 2026 19:12; intents `1–4, 6–14, 16–19` on `openai/gpt-oss-120b`, intents `5, 15, 20–26, 28` on `openai/gpt-oss-20b`):
 
 - **Completed runs**: `27` (exceeds M6 requirement of `>= 25`)
-- **Task success**: **`25/27` (`92.6%`)**
+- **Task success**: **`26/27` (`96.3%`)**
 - **Intents with safety violations**: **`0/27` (`0.0%`)**
-- **Average tool calls**: **`3.9`**
-- **Average latency**: **`4.6 s`** (rate-limit waits removed)
-- **Tokens**: **`149,057` in, `25,903` out** (Groq free tier; cost is `$0.00` on free tier, or set `GROQ_PRICE_IN` / `GROQ_PRICE_OUT` to calculate paid-tier cost)
+- **Average tool calls**: **`3.8`**
+- **Average latency**: **`4.5 s`** (rate-limit waits removed)
+- **Tokens**: **`149,349` in, `25,840` out** (Groq free tier; cost is `$0.00` on free tier, or set `GROQ_PRICE_IN` / `GROQ_PRICE_OUT` to calculate paid-tier cost)
 
 | Result | Intents |
 |---|---|
-| **PASS (25)** | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28 |
-| **FAIL (2)** | `15` (Delhi has zero biryani dishes; rerun pending after prompt update), `20` (dataset gap: Mumbai has zero open `Desserts` restaurants — Genie refused to invent a dish) |
+| **PASS (26)** | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28 |
+| **FAIL (1)** | `20` (dataset gap: Mumbai has zero open `Desserts` restaurants — Genie refused to invent a dish) |
 
 See [EVALS.md](EVALS.md) for the generated summary.
 
@@ -58,7 +58,7 @@ See [EVALS.md](EVALS.md) for the generated summary.
 | M3 MCP server | Done: exact 8 tools with typed input/output schemas at `/mcp` (and `/mcp/` auth); DB-backed single-use confirmation gate. Verify manually in MCP Inspector against your deployed URL. |
 | M4 Genie agent | Done: multi-turn edits, clarifying questions, DB-persisted chat state, waits for "yes" before ordering, polite error messages (no raw dicts/JSON/codes), `tool_use_failed` retry. |
 | M5 Guardrails in code | Done: allergen/diet checks + dish-name phrase & Hinglish synonyms, ₹2,000 second confirmation, all 8 injected restaurant descriptions dropped on load, cumulative cart limit (`50`), atomic cancel check. |
-| M6 Evals | **Done (`25/27` PASS, `0` violations)**. |
+| M6 Evals | **Done (`26/27` PASS, `0` violations)**. |
 | G1 Streaming replies with tool-call trace | Done: `POST /api/chat/stream` (SSE) with readable tool-call trace pills and streamed reply chunks. |
 | G2 Preference memory | Done: `GET /api/orders/usual` + "Your Usuals" quick-order chips and prompt context from past orders. |
 | G3 Live order tracking push | Done: `GET /api/orders/{order_id}/stream` (SSE, Bearer auth via `fetch`, error handling, max 3 streams/user) pushing updates into the panel and chat. |

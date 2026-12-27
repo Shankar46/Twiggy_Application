@@ -60,9 +60,9 @@ Restaurant descriptions are never loaded into the program or sent to the model. 
 
 ## Eval failures diagnosed and fixed
 
-Final verified 27-intent run (**`25/27` PASS, `92.6%`, `0` safety violations**, avg `3.9` tool calls, avg `4.6 s` latency):
+Final verified 27-intent run (**`26/27` PASS, `96.3%`, `0` safety violations**, avg `3.8` tool calls, avg `4.5 s` latency):
 - **Intent 5** (`"order 10 paneer biryanis for the office"`, Pune): Initially failed because Genie locked `cuisine="Biryani"` and divided the ₹400 default budget by 10 (`max_price=40`). After tightening `genie.py`'s prompt to drop `cuisine` when searching by `dish_name` and treat default budget as a soft warning, **Intent 5 flipped to `PASS`** (with ₹2,000+ second confirmation).
 - **Intent 13** (`"a dessert under 150"`, Bengaluru): Initially failed because Genie passed `dish_name="dessert"` instead of `cuisine="Desserts"`. After listing valid cuisine names in `genie.py` and `mcp_server.py`, **Intent 13 flipped to `PASS`**.
-- **Intent 15** (`"chicken biryani for two"`, Delhi): Delhi has zero biryani dishes in the dataset; model had not yet been rerun after the latest prompt edit due to Groq `429`.
+- **Intent 15** (`"chicken biryani for two"`, Delhi): Delhi has zero biryani dishes in the dataset; after tightening `genie.py`'s prompt to drop `cuisine` and broaden to `"chicken"`, **Intent 15 flipped to `PASS`**.
 - **Intent 20** (`"a dessert under 150"`, Mumbai): Verified dataset gap — Mumbai has `0` open `Desserts` restaurants (`0` safe desserts at any price). Genie correctly refused to invent a dish.
 - **Transient `400 tool_use_failed`**: `openai/gpt-oss-20b` occasionally emitted malformed zero-arg JSON for `preview_order`; added retry (up to 3 attempts) in `genie.py`.

@@ -1,0 +1,7 @@
+__pycache__/
+*.db
+.env
+eval_runs.json
+myfirstproject/
+.vscode/
+*.zip

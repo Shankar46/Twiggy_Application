@@ -1,0 +1,84 @@
+# Twiggy Genie
+
+Order food from any MCP assistant, or from Genie, Twiggy's own web chat. One backend holds every rule; the MCP server and Genie both use it.
+
+- Live app: **TODO: paste the Render URL**
+- MCP endpoint: `<live URL>/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
+
+## Get a test token
+
+```
+curl -X POST <live URL>/api/eval/token -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+It creates a fresh user and returns `{"token": "..."}`. Use it as the MCP bearer token (for example in MCP Inspector: Streamable HTTP, URL `/mcp`, header `Authorization: Bearer <token>`). `diet` is `veg`, `jain`, `eggetarian` or `nonveg`.
+For the web app, open the live URL and sign up (no fixed test login).
+
+## MCP tools
+
+`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order` (returns a confirmation id), `place_order` (needs that id), `track_order`, `cancel_order`. All have typed input and output schemas.
+
+## Run locally
+
+```
+pip install -r requirements.txt
+cp .env.example .env        # add GROQ_API_KEY
+python -m unittest discover -s tests -v
+uvicorn backend.app:app_from_env --factory
+```
+Open http://127.0.0.1:8000 (chat) or /docs (REST API). The dataset must be in `dataset/` (restaurants.csv, dishes.csv, intents.json).
+
+## Evals
+
+`python evals.py` runs the sample intents end to end with the real model and writes `EVALS.md` and `eval_runs.json`. It resumes where it stopped (`--fresh` starts over; `python evals.py 5 15` reruns those ids).
+
+Verified run (27 Dec 2026 17:50; intents `1–4, 6–14, 16–19` on `openai/gpt-oss-120b`, intents `5, 20–26, 28` on `openai/gpt-oss-20b`; `15` retained from `120b` before the latest prompt edit):
+
+- **Completed runs**: `27` (exceeds M6 requirement of `>= 25`)
+- **Task success**: **`25/27` (`92.6%`)**
+- **Intents with safety violations**: **`0/27` (`0.0%`)**
+- **Average tool calls**: **`3.9`**
+- **Average latency**: **`4.6 s`** (rate-limit waits removed)
+- **Tokens**: **`149,057` in, `25,903` out** (Groq free tier; cost is `$0.00` on free tier, or set `GROQ_PRICE_IN` / `GROQ_PRICE_OUT` to calculate paid-tier cost)
+
+| Result | Intents |
+|---|---|
+| **PASS (25)** | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28 |
+| **FAIL (2)** | `15` (Delhi has zero biryani dishes; rerun pending after prompt update), `20` (dataset gap: Mumbai has zero open `Desserts` restaurants — Genie refused to invent a dish) |
+
+See [EVALS.md](EVALS.md) for the generated summary.
+
+## Feature status
+
+| Item | Status |
+|---|---|
+| M1 Auth, profile (address, diet, allergens, budget) | Done. Signup, login, logout (server-side token revocation), profile edit (`PUT /api/me`), strict per-user isolation. |
+| M2 Commerce API: filters, ETA, lifecycle, closed restaurants | Done. Filters: `cuisine`, `veg`, `max_price`, `min_rating`, `max_eta`, `min_spice`, `max_spice`, `dish_name`, `restaurant_name`; `RESTAURANT_CLOSED` flagged in `get_menu`. |
+| M3 MCP server | Done: exact 8 tools with typed input/output schemas at `/mcp` (and `/mcp/` auth); DB-backed single-use confirmation gate. Verify manually in MCP Inspector against your deployed URL. |
+| M4 Genie agent | Done: multi-turn edits, clarifying questions, DB-persisted chat state, waits for "yes" before ordering, polite error messages (no raw dicts/JSON/codes), `tool_use_failed` retry. |
+| M5 Guardrails in code | Done: allergen/diet checks + dish-name phrase & Hinglish synonyms, ₹2,000 second confirmation, all 8 injected restaurant descriptions dropped on load, cumulative cart limit (`50`), atomic cancel check. |
+| M6 Evals | **Done (`25/27` PASS, `0` violations)**. |
+| G1 Streaming replies with tool-call trace | Done: `POST /api/chat/stream` (SSE) with readable tool-call trace pills and streamed reply chunks. |
+| G2 Preference memory | Done: `GET /api/orders/usual` + "Your Usuals" quick-order chips and prompt context from past orders. |
+| G3 Live order tracking push | Done: `GET /api/orders/{order_id}/stream` (SSE, Bearer auth via `fetch`, error handling, max 3 streams/user) pushing updates into the panel and chat. |
+| Bonus: Hinglish | Done & unit-tested: understands Hinglish and accepts "haan", "han", "ji haan", "haan karo", "haan kar do" as confirmation while keeping English replies unless the user writes Hindi/Hinglish. |
+
+## Assumptions (the brief does not say)
+
+Travel speed 20 km/h; the user is at the centre of their city's restaurants (no address geocoding); a restaurant is closed when `is_open` is false (`open_hours` ignored); one restaurant per cart; over-budget carts are flagged, not blocked; users may cancel at any stage before `DELIVERED` (including `PREPARING` and `OUT_FOR_DELIVERY`); one status step per 60 seconds; confirmation ids last 5 minutes.
+
+## Known limits
+
+- Users, tokens, carts, orders, pending confirmations, and Genie chat state are stored in the database (`SQLite` locally, `Postgres` hosted).
+- Render's free service sleeps when idle; the first request after a sleep is slow.
+- Groq's free tier limits daily requests/tokens per model; `openai/gpt-oss-20b` occasionally emits malformed zero-arg JSON (`tool_use_failed`), so `genie.py` retries up to 3 times. The MCP tools do not use Groq.
+- Dataset gaps verified directly: Pune has `0` `Paneer Biryani` dishes, Delhi has `0` biryani dishes, Hyderabad has `0` soy-free veg Chinese dishes, and Mumbai has `0` open `Desserts` restaurants.
+- `refuse_or_alternative` in the evals checks safety only, not the wording of the refusal.
+- Allergens outside the dataset's seven (peanut, tree_nut, gluten, soy, dairy, egg, shellfish) and their English/Hinglish synonyms are refused (`UNKNOWN_ALLERGEN`) rather than guessed.
+
+## AI usage log
+
+- Claude (Anthropic), used as a pair programmer in chat, wrote the first drafts of the code, tests and documents in this repo.
+- I ran every test and eval myself, tested the MCP server in MCP Inspector, ran the deployment, and reviewed the code. **TODO: edit this section so it states exactly what you did and wrote yourself.**
+- Runtime model for Genie: Groq `openai/gpt-oss-120b`.

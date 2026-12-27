@@ -272,15 +272,29 @@
       <div class="field"><label for="address">Delivery address</label><input id="address" placeholder="1 MG Road, Indiranagar"></div>
       <div class="row2">
         <div class="field"><label for="city">City</label>
-          <select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+          <select id="city" required>
+            <option value="" disabled selected>Select city</option>
+            <option value="Bengaluru">Bengaluru</option>
+            <option value="Mumbai">Mumbai</option>
+            <option value="Delhi">Delhi</option>
+            <option value="Hyderabad">Hyderabad</option>
+            <option value="Chennai">Chennai</option>
+            <option value="Pune">Pune</option>
+          </select>
         </div>
         <div class="field"><label for="diet">Diet</label>
-          <select id="diet"><option>veg</option><option>jain</option><option>eggetarian</option><option>nonveg</option></select>
+          <select id="diet" required>
+            <option value="" disabled selected>Select diet</option>
+            <option value="veg">veg</option>
+            <option value="jain">jain</option>
+            <option value="eggetarian">eggetarian</option>
+            <option value="nonveg">nonveg</option>
+          </select>
         </div>
       </div>
       <div class="row2">
-        <div class="field"><label for="allergens">Allergies (comma separated)</label><input id="allergens" placeholder="peanut, dairy"></div>
-        <div class="field"><label for="budget">Default budget (Rs)</label><input id="budget" type="number" min="1" value="500"></div>
+        <div class="field"><label for="allergens">Allergies (comma separated)</label><input id="allergens" placeholder="e.g. peanut, dairy"></div>
+        <div class="field"><label for="budget">Default budget (Rs)</label><input id="budget" type="number" min="1" placeholder="e.g. 500"></div>
       </div>
     </div>
     <button id="authSubmit" class="btn primary" style="width:100%;margin-top:6px" type="button">Log in</button>
@@ -307,7 +321,10 @@
 
   <aside class="side">
     <section id="profileEditCard" class="card hidden">
-      <h3 class="section-title">Edit Profile</h3>
+      <h3 class="section-title">
+        <span>Edit Profile</span>
+        <button id="closeProfileX" class="btn sm" type="button" aria-label="Close edit profile">✕</button>
+      </h3>
       <div class="field"><label for="editAddress">Address</label><input id="editAddress"></div>
       <div class="row2">
         <div class="field"><label for="editCity">City</label>
@@ -390,12 +407,21 @@ async function submitAuth() {
   $('authError').classList.add('hidden');
   const b = { email: $('email').value.trim(), password: $('password').value };
   if (authMode === 'signup') {
+    const address = $('address').value.trim();
+    const city = $('city').value;
+    const diet = $('diet').value;
+    const budget = +$('budget').value;
+    if (!address || !city || !diet || !budget || budget < 1) {
+      $('authError').textContent = 'Please enter your delivery address, select a city and diet, and enter a positive budget.';
+      $('authError').classList.remove('hidden');
+      return;
+    }
     Object.assign(b, {
-      address: $('address').value.trim(),
-      city: $('city').value,
-      diet: $('diet').value,
+      address,
+      city,
+      diet,
       allergens: $('allergens').value.split(',').map(s => s.trim()).filter(Boolean),
-      budget: +$('budget').value,
+      budget,
     });
   }
   try {
@@ -419,17 +445,32 @@ async function logout() {
   location.reload();
 }
 
-function openProfileEditor() {
-  $('editAddress').value = profile.address || '';
-  $('editCity').value = profile.city || 'Bengaluru';
-  $('editDiet').value = profile.diet || 'veg';
-  $('editAllergens').value = (profile.allergens || []).join(', ');
-  $('editBudget').value = profile.budget || 500;
-  $('profileError').classList.add('hidden');
-  $('profileEditCard').classList.remove('hidden');
+function closeProfileEditor() {
+  $('profileEditCard').classList.add('hidden');
+  renderProfile();
 }
 
-$('cancelProfile').onclick = () => $('profileEditCard').classList.add('hidden');
+function toggleProfileEditor() {
+  const card = $('profileEditCard');
+  if (!card.classList.contains('hidden')) {
+    closeProfileEditor();
+    return;
+  }
+  $('editAddress').value = profile.address || '';
+  $('editCity').value = profile.city || '';
+  $('editDiet').value = profile.diet || '';
+  $('editAllergens').value = (profile.allergens || []).join(', ');
+  $('editBudget').value = profile.budget || '';
+  $('profileError').classList.add('hidden');
+  card.classList.remove('hidden');
+  renderProfile();
+}
+
+$('cancelProfile').onclick = closeProfileEditor;
+$('closeProfileX').onclick = closeProfileEditor;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('profileEditCard').classList.contains('hidden')) closeProfileEditor();
+});
 $('saveProfile').onclick = async () => {
   $('profileError').classList.add('hidden');
   try {
@@ -440,8 +481,7 @@ $('saveProfile').onclick = async () => {
       allergens: $('editAllergens').value.split(',').map(s => s.trim()).filter(Boolean),
       budget: +$('editBudget').value,
     }, 'PUT');
-    $('profileEditCard').classList.add('hidden');
-    renderProfile();
+    closeProfileEditor();
     addMsg('system', '', 'Your profile has been updated.');
     await Promise.all([refreshCart(), refreshUsuals()]);
   } catch (e) {
@@ -453,15 +493,16 @@ $('saveProfile').onclick = async () => {
 function renderProfile() {
   const bar = $('profileBar');
   bar.replaceChildren();
+  const isEditing = !$('profileEditCard').classList.contains('hidden');
   bar.append(el('span', 'chip brand', profile.city));
   bar.append(el('span', 'chip', 'Diet: ' + profile.diet));
   bar.append(el('span', 'chip', 'Budget: Rs ' + profile.budget));
   if (profile.allergens && profile.allergens.length) {
     bar.append(el('span', 'chip bad', 'No: ' + profile.allergens.join(', ')));
   }
-  const edit = el('button', 'btn sm', 'Edit profile');
+  const edit = el('button', 'btn sm' + (isEditing ? ' primary' : ''), isEditing ? 'Close profile' : 'Edit profile');
   edit.type = 'button';
-  edit.onclick = openProfileEditor;
+  edit.onclick = toggleProfileEditor;
   bar.append(edit);
   const out = el('button', 'btn sm', 'Log out');
   out.type = 'button';

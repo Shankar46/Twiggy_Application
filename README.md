@@ -2,17 +2,17 @@
 
 Order food from any MCP assistant, or from Genie, Twiggy's own web chat. One backend holds every rule; the MCP server and Genie both use it.
 
-- Live app: **TODO: paste the Render URL**
-- MCP endpoint: `<live URL>/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
+- Live app: https://twiggy-genie-9175.onrender.com
+- MCP endpoint: `https://twiggy-genie-9175.onrender.com/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
 
 ## Get a test token
 
 ```
-curl -X POST <live URL>/api/eval/token -H "Content-Type: application/json" \
+curl -X POST https://twiggy-genie-9175.onrender.com/api/eval/token -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-It creates a fresh user and returns `{"token": "..."}`. Use it as the MCP bearer token (for example in MCP Inspector: Streamable HTTP, URL `/mcp`, header `Authorization: Bearer <token>`). `diet` is `veg`, `jain`, `eggetarian` or `nonveg`.
+It creates a fresh user and returns `{"token": "..."}`. Use it as the MCP bearer token (for example in MCP Inspector: Streamable HTTP, URL `https://twiggy-genie-9175.onrender.com/mcp`, header `Authorization: Bearer <token>`). `diet` is `veg`, `jain`, `eggetarian` or `nonveg`.
 For the web app, open the live URL and sign up (no fixed test login).
 
 ## MCP tools
